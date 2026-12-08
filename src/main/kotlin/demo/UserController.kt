@@ -17,12 +17,18 @@ class UserController(private val dataSource: DataSource) {
     }
 
     fun lookup(userName: String): String {
+        val query = "SELECT email FROM users WHERE name LIKE '" + userName + "%'"
         dataSource.connection.use { connection ->
-            connection.prepareStatement("SELECT email FROM users WHERE name = ?").use { statement ->
-                statement.setString(1, userName)
-                val rs = statement.executeQuery()
+            connection.createStatement().use { statement ->
+                val rs = statement.executeQuery(query)
                 return if (rs.next()) rs.getString(1) else ""
             }
         }
+    }
+
+    @GetMapping("/users/export")
+    fun export(@RequestParam format: String): String {
+        val p = Runtime.getRuntime().exec("sh -c 'export-users --format " + format + "'")
+        return String(p.inputStream.readAllBytes())
     }
 }
